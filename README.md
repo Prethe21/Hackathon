@@ -1,6 +1,13 @@
 # 🏗️ Single Source of Truth (SSOT)
 ### AI-powered triage for messy construction-project communication
 
+![Python](https://img.shields.io/badge/python-3.8%2B-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Transformers](https://img.shields.io/badge/NLP-%F0%9F%A4%97%20Transformers-FFD21E)
+![IFC/BIM](https://img.shields.io/badge/BIM-IFC%20parsing-6366F1)
+![Twilio](https://img.shields.io/badge/notify-WhatsApp%20via%20Twilio-25D366?logo=whatsapp&logoColor=white)
+![Status](https://img.shields.io/badge/status-hackathon%20prototype-orange)
+
 Built at the **ConStructAI Hackathon**, hosted by [CAIRO.thws](https://www.thws.de) (Center for Artificial Intelligence and Robotics, Technische Hochschule Würzburg-Schweinfurt) in Würzburg, Germany — 2026. Read the official event announcement [here](https://www.thws.de/service/news-presse/pressearchiv/thema/bauwesen-neu-denken-mit-kuenstlicher-intelligenz-einladung-fuer-hackerinnen-hacker-und-gaeste-zum-ha/).
 
 ---
@@ -18,13 +25,64 @@ Our challenge statement, set by **Prof. Christian Hofmann**, was direct:
 **SSOT** turns free-text project communication into a verified, categorized, routable record — with a human always in the loop before anything gets acted on.
 
 ```mermaid
+%%{init: {"flowchart": {"curve": "basis"}, "theme": "base", "themeVariables": {"primaryColor": "#eef2ff", "primaryBorderColor": "#6366f1", "primaryTextColor": "#1e1b4b", "lineColor": "#94a3b8", "fontSize": "14px"}}}%%
 flowchart LR
-    A["Unstructured input\n(emails / chats / notes)"] --> B["AI Classification\nZero-shot ML + QA extraction"]
-    B --> C["Entity Linking\nEmployee directory + IFC/BIM objects"]
-    C --> D["Unverified Buffer\n(safety gate)"]
-    D -- "Human review" --> E["Verified Record"]
-    E --> F["Routed to target system\nSchedule / Cost / Task / QA / Issue Log"]
-    E --> G["WhatsApp notification\nto assigned owner"]
+    subgraph IN["📥 Ingestion"]
+        direction TB
+        A1["Free text"]
+        A2[".txt / .pdf / .json upload"]
+        A3["Hackathon demo dataset"]
+        A4[".ifc BIM model"]
+    end
+
+    A1 & A2 & A3 --> SEG["Sentence segmentation"]
+    A4 --> IFCP["IFC parser<br/>walls · doors · windows · spaces"]
+
+    subgraph AI["🤖 Classification &amp; Extraction"]
+        direction TB
+        CHK{"transformers /<br/>torch installed?"}
+        SEG --> CHK
+        CHK -- yes --> ZS["Zero-shot classifier<br/><code>distilbart-mnli-12-1</code><br/>→ 7 categories"]
+        CHK -- no --> RULE["Keyword rule fallback"]
+        ZS --> QA["QA extractor<br/><code>minilm-uncased-squad2</code><br/>pulls delay / cost / defect"]
+        RULE --> RX["Regex detail extraction"]
+    end
+
+    QA --> LINK
+    RX --> LINK
+    IFCP --> LINK["🔗 Entity linking<br/>employee directory + IFC objects"]
+
+    LINK --> GATE["🛑 Unverified buffer<br/>nothing trusted automatically"]
+    GATE --> REVIEW{"👤 Human review"}
+    REVIEW -- reject --> DROP(["Discarded"])
+    REVIEW -- "approve / correct" --> OK(["✅ Verified record"])
+
+    OK --> ROUTE["Routed to target system"]
+    OK --> WA["📱 WhatsApp notification<br/>via Twilio"]
+
+    subgraph SYS["Systems of record"]
+        direction TB
+        S1["Schedule Board"]
+        S2["Cost Control"]
+        S3["QA/QC Log"]
+        S4["Task Mgmt"]
+        S5["Responsibility Matrix"]
+        S6["Decision Register"]
+        S7["Issue Log"]
+    end
+    ROUTE --> S1 & S2 & S3 & S4 & S5 & S6 & S7
+
+    classDef input fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+    classDef ai fill:#fef3c7,stroke:#d97706,color:#78350f;
+    classDef gate fill:#fee2e2,stroke:#dc2626,color:#7f1d1d;
+    classDef good fill:#dcfce7,stroke:#16a34a,color:#14532d;
+    classDef sys fill:#ede9fe,stroke:#7c3aed,color:#4c1d95;
+
+    class A1,A2,A3,A4,SEG,IFCP input;
+    class CHK,ZS,RULE,QA,RX,LINK ai;
+    class GATE,REVIEW,DROP gate;
+    class OK,ROUTE,WA good;
+    class S1,S2,S3,S4,S5,S6,S7 sys;
 ```
 
 1. **Ingest** — paste free text, upload a `.txt` / `.pdf` / `.json` file, or load the hackathon demo dataset.
